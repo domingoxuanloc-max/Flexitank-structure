@@ -774,7 +774,7 @@
         assignLabel(kraftGroup, 'Kraft Paper');
 
         // -------------------------------------------------------------------------
-        // 4.3. PE LINER
+        // 4.3. PE LINER (5 mặt kín đáy + 4 vách, treo bằng dây buộc trắng)
         // -------------------------------------------------------------------------
         const peLinerMat = new THREE.MeshPhysicalMaterial({
             color: 0xbae6fd,
@@ -789,25 +789,90 @@
         const pW = kW - 0.08;
         const pL = kL - 0.08;
         const pH = 1.58;
+        const pBaseY = 0.11;
+        const pTopY = pBaseY + pH;
+        const pCenterZ = -0.10;
+        const pFrontZ = pCenterZ - pL / 2; // vách đầu container
+        const pDoorZ = pCenterZ + pL / 2;  // mặt thứ 5: phía cửa container
 
+        // 1. Mặt đáy
         const pFloor = new THREE.Mesh(new THREE.PlaneGeometry(pW, pL), peLinerMat);
         pFloor.rotation.x = -Math.PI / 2;
-        pFloor.position.set(0, 0.11, -0.10);
+        pFloor.position.set(0, pBaseY, pCenterZ);
         peLinerGroup.add(pFloor);
 
+        // 2. Vách trái
         const pLeft = new THREE.Mesh(new THREE.PlaneGeometry(pL, pH), peLinerMat);
         pLeft.rotation.y = Math.PI / 2;
-        pLeft.position.set(-pW / 2, 0.11 + pH / 2, -0.10);
+        pLeft.position.set(-pW / 2, pBaseY + pH / 2, pCenterZ);
         peLinerGroup.add(pLeft);
 
+        // 3. Vách phải
         const pRight = new THREE.Mesh(new THREE.PlaneGeometry(pL, pH), peLinerMat);
         pRight.rotation.y = -Math.PI / 2;
-        pRight.position.set(pW / 2, 0.11 + pH / 2, -0.10);
+        pRight.position.set(pW / 2, pBaseY + pH / 2, pCenterZ);
         peLinerGroup.add(pRight);
 
+        // 4. Vách trước (đầu container)
         const pFront = new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), peLinerMat);
-        pFront.position.set(0, 0.11 + pH / 2, -pL / 2 - 0.10);
+        pFront.position.set(0, pBaseY + pH / 2, pFrontZ);
         peLinerGroup.add(pFront);
+
+        // 5. Mặt cửa container (mặt thứ 5)
+        const pDoor = new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), peLinerMat);
+        pDoor.position.set(0, pBaseY + pH / 2, pDoorZ);
+        peLinerGroup.add(pDoor);
+
+        // Dây buộc treo PE Liner lên móc nóc container
+        const ropeMat = new THREE.MeshStandardMaterial({
+            color: 0xf8fafc,
+            roughness: 0.78,
+            metalness: 0.05
+        });
+
+        function addTieRope(from, to, radius = 0.008) {
+            const p1 = new THREE.Vector3(from[0], from[1], from[2]);
+            const p2 = new THREE.Vector3(to[0], to[1], to[2]);
+            const dir = new THREE.Vector3().subVectors(p2, p1);
+            const len = dir.length();
+            if (len < 0.001) return;
+
+            const rope = new THREE.Mesh(
+                new THREE.CylinderGeometry(radius, radius, len, 6),
+                ropeMat
+            );
+            rope.position.copy(p1).addScaledVector(dir, 0.5);
+            rope.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+            peLinerGroup.add(rope);
+        }
+
+        const anchorY = H - 0.08;
+        const sideAnchorX = W / 2 - 0.05;
+
+        // Dây treo dọc 2 vách trái & phải
+        const sideZPoints = [-2.45, -1.65, -0.85, -0.05, 0.75, 1.55, 2.30];
+        for (const z of sideZPoints) {
+            addTieRope([-pW / 2, pTopY, z], [-sideAnchorX, anchorY, z]);
+            addTieRope([pW / 2, pTopY, z], [sideAnchorX, anchorY, z]);
+        }
+
+        // Dây treo vách trước (giống các sợi dây chéo & đứng trên ảnh thực tế)
+        const frontXPoints = [-0.88, -0.44, 0, 0.44, 0.88];
+        for (const x of frontXPoints) {
+            addTieRope([x, pTopY, pFrontZ], [x, anchorY, pFrontZ - 0.04]);
+        }
+        addTieRope([-pW / 2, pTopY, pFrontZ], [-sideAnchorX, anchorY, pFrontZ - 0.04]);
+        addTieRope([pW / 2, pTopY, pFrontZ], [sideAnchorX, anchorY, pFrontZ - 0.04]);
+        addTieRope([0, pTopY, pFrontZ], [-sideAnchorX, anchorY, pFrontZ - 0.04], 0.007);
+        addTieRope([0, pTopY, pFrontZ], [sideAnchorX, anchorY, pFrontZ - 0.04], 0.007);
+
+        // Dây treo mặt cửa (mặt thứ 5)
+        for (const x of frontXPoints) {
+            addTieRope([x, pTopY, pDoorZ], [x, anchorY, pDoorZ + 0.04]);
+        }
+        addTieRope([-pW / 2, pTopY, pDoorZ], [-sideAnchorX, anchorY, pDoorZ + 0.04]);
+        addTieRope([pW / 2, pTopY, pDoorZ], [sideAnchorX, anchorY, pDoorZ + 0.04]);
+
         assignLabel(peLinerGroup, 'PE Liner');
 
         // -------------------------------------------------------------------------
