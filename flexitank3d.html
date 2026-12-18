@@ -1,0 +1,1437 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mô phỏng 3D Hệ thống Flexitank OMG - Container 20'DC</title>
+    <style>
+        :root {
+            --bg-panel: rgba(15, 23, 42, 0.84);
+            --border-panel: rgba(255, 255, 255, 0.14);
+            --accent: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            overflow: hidden;
+            background: radial-gradient(circle at 50% 35%, #eef2f6 0%, #cbd5e1 100%);
+            color: var(--text-main);
+        }
+
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+
+        #ui-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 315px;
+            background: var(--bg-panel);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid var(--border-panel);
+            border-radius: 14px;
+            padding: 18px;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+            z-index: 10;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+
+        .panel-header {
+            border-bottom: 1px solid var(--border-panel);
+            padding-bottom: 12px;
+            margin-bottom: 14px;
+        }
+
+        .panel-header h1 {
+            font-size: 15px;
+            font-weight: 700;
+            color: #fff;
+            letter-spacing: 0.3px;
+            margin-bottom: 4px;
+        }
+
+        .panel-header p {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            line-height: 1.4;
+        }
+
+        .control-group {
+            margin-bottom: 16px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12.5px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #e2e8f0;
+        }
+
+        .badge {
+            background: rgba(56, 189, 248, 0.2);
+            color: var(--accent);
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 100%;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 4px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid #fff;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+            cursor: pointer;
+            transition: transform 0.15s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.15);
+        }
+
+        .toggle-list {
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+
+        .toggle-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 7px 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            cursor: pointer;
+            transition: background 0.15s ease;
+            font-size: 12px;
+        }
+
+        .toggle-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .toggle-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .color-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            border: 1px solid rgba(255,255,255,0.4);
+        }
+
+        input[type="checkbox"] {
+            accent-color: var(--accent);
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        button {
+            flex: 1;
+            padding: 8px 10px;
+            border: none;
+            border-radius: 8px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+        }
+
+        button:hover {
+            background: rgba(255, 255, 255, 0.22);
+        }
+
+        button.primary {
+            background: var(--accent);
+            color: #0f172a;
+        }
+
+        button.primary:hover {
+            background: #7dd3fc;
+        }
+
+        #labels-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            overflow: hidden;
+            z-index: 5;
+        }
+
+        .label-tag {
+            position: absolute;
+            transform: translate(-50%, -100%);
+            background: rgba(15, 23, 42, 0.9);
+            color: #fff;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            border: 1px solid rgba(56, 189, 248, 0.65);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+            transition: opacity 0.15s ease;
+        }
+
+        .label-tag::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-width: 5px 5px 0;
+            border-style: solid;
+            border-color: rgba(56, 189, 248, 0.75) transparent transparent;
+        }
+
+        .hint-box {
+            position: absolute;
+            bottom: 18px;
+            left: 20px;
+            background: rgba(15, 23, 42, 0.75);
+            backdrop-filter: blur(8px);
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-size: 11.5px;
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            z-index: 10;
+        }
+
+        .hint-box span {
+            color: var(--accent);
+            font-weight: 600;
+        }
+
+        #btn-stop-demo {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: none;
+            z-index: 20;
+            background: rgba(15, 23, 42, 0.52);
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 6px 14px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+            opacity: 0.65;
+            transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+        }
+
+        #btn-stop-demo:hover {
+            opacity: 1;
+            background: rgba(239, 68, 68, 0.88);
+            border-color: rgba(239, 68, 68, 1);
+            color: #fff;
+        }
+
+        #demo-subtitle {
+            position: absolute;
+            bottom: 24px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: none;
+            z-index: 15;
+            max-width: 82vw;
+            padding: 12px 24px;
+            border-radius: 12px;
+            background: rgba(15, 23, 42, 0.78);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+            color: #ffffff;
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+            text-align: center;
+            line-height: 1.45;
+            pointer-events: none;
+            transition: opacity 0.35s ease;
+        }
+    </style>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+</head>
+<body>
+
+    <div id="canvas-container"></div>
+    <div id="labels-container"></div>
+    <div id="demo-subtitle"></div>
+
+    <div class="hint-box">
+        <span>Chuột trái:</span> Xoay 360° &nbsp;|&nbsp; <span>Con lăn:</span> Phóng to/Thu nhỏ &nbsp;|&nbsp; <span>Shift + kéo lên/xuống:</span> Tách dọc
+    </div>
+
+    <div id="ui-panel">
+        <div class="panel-header">
+            <h1>Hệ thống Flexitank 20'DC (OMG)</h1>
+            <p>Mô phỏng cấu tạo 5 lớp chuẩn kỹ thuật container 20ft (6m × 2.4m × 2.4m).</p>
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Tách lớp cấu tạo (Trái → Phải)</span>
+                <span class="badge" id="explode-val">0%</span>
+            </div>
+            <input type="range" id="explode-slider" min="0" max="100" value="0" step="1">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label">
+                <span>Tách lớp theo chiều dọc (Dưới → Lên)</span>
+                <span class="badge" id="explode-y-val">0%</span>
+            </div>
+            <input type="range" id="explode-y-slider" min="0" max="100" value="0" step="1">
+        </div>
+
+        <div class="control-group">
+            <div class="control-label"><span>Hiển thị từng lớp vật liệu</span></div>
+            <div class="toggle-list">
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#0284c7;"></span>Container 20'DC</span>
+                    <input type="checkbox" id="chk-container" checked>
+                </label>
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#111827;"></span>Steel Bars</span>
+                    <input type="checkbox" id="chk-bars" checked>
+                </label>
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#c49a6c;"></span>Bulkhead</span>
+                    <input type="checkbox" id="chk-bulkhead" checked>
+                </label>
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#d9b382;"></span>Kraft Paper</span>
+                    <input type="checkbox" id="chk-kraft" checked>
+                </label>
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#7dd3fc;"></span>PE Liner</span>
+                    <input type="checkbox" id="chk-peliner" checked>
+                </label>
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#f8fafc;"></span>OMG Flexitank</span>
+                    <input type="checkbox" id="chk-flexitank" checked>
+                </label>
+                <label class="toggle-item">
+                    <span class="toggle-left"><span class="color-dot" style="background:#38bdf8;"></span>Chú thích khi trỏ chuột</span>
+                    <input type="checkbox" id="chk-labels" checked>
+                </label>
+            </div>
+        </div>
+
+        <div class="btn-row">
+            <button id="btn-rear">Góc nhìn cửa</button>
+            <button id="btn-iso" class="primary">Góc 3D chuẩn</button>
+        </div>
+
+        <div class="btn-row" style="margin-top: 8px;">
+            <button id="btn-demo" style="background: linear-gradient(135deg, #0284c7, #38bdf8); color: #fff; padding: 10px;">
+                ▶ Tự động trình diễn (Auto Demo)
+            </button>
+        </div>
+    </div>
+
+    <button id="btn-stop-demo">■ Dừng trình diễn</button>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // =========================================================================
+        // 1. CẤU HÌNH TRUNG TÂM (Tránh magic numbers)
+        // =========================================================================
+        const CONFIG = {
+            container: { L: 6.0, W: 2.4, H: 2.4 },
+            flexitank: { W: 2.14, H: 1.50, L: 5.42, baseY: 0.88, baseZ: -0.15 },
+            topValve: { x: 0, y: 1.66, z: 1.22 },
+            // Van dưới nằm giữa cây thép thứ 4 (y = 0.56) và cây thứ 5 (y = 0.12) từ trên xuống -> tâm y = 0.34
+            bottomValve: { x: 2.4 * 0.25, y: 0.34, z: 2.90, holeSize: 0.38, holeBottom: 0.07 },
+            // Tấm Bulkhead đẩy ra sát cửa container hơn, nằm hoàn toàn ngoài giấy Kraft
+            bulkhead: { W: 2.28, H: 1.66, depth: 0.07, y: 0.08, z: 2.86 },
+            // 5 cây thép hộp từ trên xuống: [1]=1.52, [2]=1.20, [3]=0.88, [4]=0.56, [5]=0.12
+            steelBarsY: [1.52, 1.20, 0.88, 0.56, 0.12],
+            steelBarZ: 2.97
+        };
+
+        const { L, W, H } = CONFIG.container;
+
+        // =========================================================================
+        // 2. KHỞI TẠO SCENE, CAMERA, RENDERER & ÁNH SÁNG STUDIO
+        // =========================================================================
+        const containerEl = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+
+        const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 150);
+        camera.position.set(7.5, 4.2, 8.2);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.1;
+        containerEl.appendChild(renderer.domElement);
+
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.06;
+        controls.target.set(0, 1.15, 0);
+        controls.maxPolarAngle = Math.PI / 2 - 0.02;
+
+        const hemiLight = new THREE.HemisphereLight(0xffffff, 0x94a3b8, 0.92);
+        hemiLight.position.set(0, 18, 0);
+        scene.add(hemiLight);
+
+        const dirLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        dirLight.position.set(10, 14, 12);
+        dirLight.castShadow = true;
+        dirLight.shadow.mapSize.set(2048, 2048);
+        dirLight.shadow.camera.near = 1;
+        dirLight.shadow.camera.far = 45;
+        dirLight.shadow.camera.left = -12;
+        dirLight.shadow.camera.right = 12;
+        dirLight.shadow.camera.top = 12;
+        dirLight.shadow.camera.bottom = -12;
+        dirLight.shadow.bias = -0.0005;
+        scene.add(dirLight);
+
+        const fillLight = new THREE.DirectionalLight(0xdbeafe, 0.55);
+        fillLight.position.set(-10, 6, -8);
+        scene.add(fillLight);
+
+        const floor = new THREE.Mesh(
+            new THREE.PlaneGeometry(50, 50),
+            new THREE.ShadowMaterial({ opacity: 0.16 })
+        );
+        floor.rotation.x = -Math.PI / 2;
+        floor.receiveShadow = true;
+        scene.add(floor);
+
+        const grid = new THREE.GridHelper(32, 32, 0x94a3b8, 0xcbd5e1);
+        grid.position.y = 0.001;
+        grid.material.transparent = true;
+        grid.material.opacity = 0.4;
+        scene.add(grid);
+
+        // =========================================================================
+        // 3. HÀM TẠO TEXTURE PROCEDURAL (LOGO OMG ĐÚNG TỶ LỆ, KRAFT, PP, WOOD)
+        // =========================================================================
+        function createOMGLogoTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 192;
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            ctx.save();
+            ctx.translate(256, 96);
+            ctx.scale(0.95, 0.95);
+
+            // Chữ O gradient xanh dương
+            const gradO = ctx.createLinearGradient(0, -70, 0, 70);
+            gradO.addColorStop(0, '#4a8ec2');
+            gradO.addColorStop(1, '#3b5ba5');
+            ctx.strokeStyle = gradO;
+            ctx.lineWidth = 30;
+            ctx.beginPath();
+            ctx.arc(-165, 0, 56, 0, Math.PI * 2);
+            ctx.stroke();
+
+            // Vòng quỹ đạo mũi tên xanh nhạt
+            ctx.strokeStyle = '#92c5ea';
+            ctx.lineWidth = 14;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.ellipse(-165, 2, 88, 25, -0.26, 0.25, Math.PI * 1.15);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.ellipse(-165, 2, 88, 25, -0.26, Math.PI * 1.25, Math.PI * 2.08);
+            ctx.stroke();
+
+            // Chữ M và G
+            ctx.fillStyle = '#3f5ea8';
+            ctx.font = 'bold 160px Arial, Helvetica, sans-serif';
+            ctx.textBaseline = 'middle';
+            ctx.fillText('MG', -74, 6);
+
+            // Ký hiệu ®
+            ctx.strokeStyle = '#3f5ea8';
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.arc(224, -56, 15, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = '#3f5ea8';
+            ctx.font = 'bold 19px Arial, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('R', 224, -55);
+
+            ctx.restore();
+
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createBulkheadTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#c49a6c';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.strokeStyle = 'rgba(0,0,0,0.04)';
+            ctx.lineWidth = 2;
+            for (let y = 0; y < 512; y += 6) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(512, y);
+                ctx.stroke();
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createFlexitankPPPlainTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#f3f4f6';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillStyle = 'rgba(0,0,0,0.03)';
+            for (let i = 0; i < 512; i += 4) {
+                ctx.fillRect(i, 0, 1, 512);
+                ctx.fillRect(0, i, 512, 1);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createKraftTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#d4a373';
+            ctx.fillRect(0, 0, 512, 512);
+            ctx.fillStyle = 'rgba(139, 90, 43, 0.08)';
+            for (let i = 0; i < 800; i++) {
+                ctx.fillRect(Math.random() * 512, Math.random() * 512, 12, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        function createWoodFloorTexture() {
+            const canvas = document.createElement('canvas');
+            canvas.width = 512;
+            canvas.height = 512;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#8b6f4e';
+            ctx.fillRect(0, 0, 512, 512);
+            for (let y = 0; y < 512; y += 32) {
+                ctx.fillStyle = (y / 32) % 2 === 0 ? '#7c6244' : '#947856';
+                ctx.fillRect(0, y, 512, 30);
+                ctx.fillStyle = 'rgba(0,0,0,0.25)';
+                ctx.fillRect(0, y + 30, 512, 2);
+            }
+            const tex = new THREE.CanvasTexture(canvas);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            return tex;
+        }
+
+        const omgLogoTexture = createOMGLogoTexture();
+        const omgLogoMat = new THREE.MeshBasicMaterial({
+            map: omgLogoTexture,
+            transparent: true,
+            depthWrite: false
+        });
+
+        // Gắn nhãn userData.label cho toàn bộ mesh con trong 1 group
+        function assignLabel(group, label) {
+            group.traverse((child) => {
+                if (child.isMesh && !child.userData.label) {
+                    child.userData.label = label;
+                }
+            });
+        }
+
+        // Lưu vị trí gốc để mọi chuyển động explode đều tính từ basePosition
+        function saveBasePosition(obj) {
+            obj.userData.basePosition = obj.position.clone();
+        }
+
+        // =========================================================================
+        // 4. XÂY DỰNG CÁC GROUP THÀNH PHẦN
+        // =========================================================================
+        const containerGroup = new THREE.Group();
+        const kraftGroup = new THREE.Group();
+        const peLinerGroup = new THREE.Group();
+        const flexitankGroup = new THREE.Group();
+        const bulkheadGroup = new THREE.Group();
+        const steelBarsGroup = new THREE.Group();
+
+        const allGroups = [
+            containerGroup,
+            steelBarsGroup,
+            bulkheadGroup,
+            kraftGroup,
+            peLinerGroup,
+            flexitankGroup
+        ];
+        allGroups.forEach((g) => {
+            saveBasePosition(g);
+            scene.add(g);
+        });
+
+        // -------------------------------------------------------------------------
+        // 4.1. CONTAINER 20'DC (Bỏ hoàn toàn vách phải và cửa phải)
+        // -------------------------------------------------------------------------
+        const contWallDarkMat = new THREE.MeshStandardMaterial({
+            color: 0x0284c7,
+            transparent: true,
+            opacity: 0.78,
+            roughness: 0.45,
+            metalness: 0.25,
+            side: THREE.DoubleSide
+        });
+
+        const woodFloor = new THREE.Mesh(
+            new THREE.BoxGeometry(W, 0.08, L),
+            new THREE.MeshStandardMaterial({ map: createWoodFloorTexture(), roughness: 0.85 })
+        );
+        woodFloor.position.set(0, 0.04, 0);
+        woodFloor.receiveShadow = true;
+        containerGroup.add(woodFloor);
+
+        const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.05, H, L), contWallDarkMat);
+        leftWall.position.set(-W / 2, H / 2, 0);
+        containerGroup.add(leftWall);
+
+        const frontWall = new THREE.Mesh(new THREE.BoxGeometry(W, H, 0.05), contWallDarkMat);
+        frontWall.position.set(0, H / 2, -L / 2);
+        containerGroup.add(frontWall);
+
+        const roofWall = new THREE.Mesh(new THREE.BoxGeometry(W, 0.05, L), contWallDarkMat);
+        roofWall.position.set(0, H, 0);
+        containerGroup.add(roofWall);
+
+        const frameLines = new THREE.LineSegments(
+            new THREE.EdgesGeometry(new THREE.BoxGeometry(W, H, L)),
+            new THREE.LineBasicMaterial({ color: 0x0369a1 })
+        );
+        frameLines.position.set(0, H / 2, 0);
+        containerGroup.add(frameLines);
+
+        // Dùng chung geometry cho gân tôn lượn sóng vách trái & trần
+        const ribGeo = new THREE.BoxGeometry(0.04, H - 0.12, 0.06);
+        const roofRibGeo = new THREE.BoxGeometry(W - 0.08, 0.04, 0.06);
+        const ribMatDark = new THREE.MeshStandardMaterial({ color: 0x0369a1, transparent: true, opacity: 0.72 });
+        for (let z = -L / 2 + 0.3; z < L / 2 - 0.2; z += 0.32) {
+            const rL = new THREE.Mesh(ribGeo, ribMatDark);
+            rL.position.set(-W / 2 - 0.01, H / 2, z);
+            containerGroup.add(rL);
+
+            const rRoof = new THREE.Mesh(roofRibGeo, ribMatDark);
+            rRoof.position.set(0, H + 0.01, z);
+            containerGroup.add(rRoof);
+        }
+
+        // Chỉ tạo cánh cửa trái mở toang (đã bỏ hoàn toàn cửa phải)
+        function createLeftDoor() {
+            const pivot = new THREE.Group();
+            pivot.position.set(-W / 2, H / 2, L / 2);
+
+            const doorMesh = new THREE.Mesh(
+                new THREE.BoxGeometry(W / 2 - 0.04, H - 0.08, 0.06),
+                new THREE.MeshStandardMaterial({
+                    color: 0x0ea5e9,
+                    transparent: true,
+                    opacity: 0.85,
+                    roughness: 0.45,
+                    metalness: 0.25
+                })
+            );
+            doorMesh.position.set(W / 4, 0, 0);
+            doorMesh.castShadow = true;
+            pivot.add(doorMesh);
+
+            const rodGeo = new THREE.CylinderGeometry(0.02, 0.02, H - 0.12, 10);
+            const rodMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.5, metalness: 0.7 });
+            for (const offset of [0.35, 0.78]) {
+                const rod = new THREE.Mesh(rodGeo, rodMat);
+                rod.position.set(offset, 0, 0.05);
+                pivot.add(rod);
+            }
+
+            pivot.rotation.y = -Math.PI * 0.68;
+            return pivot;
+        }
+        containerGroup.add(createLeftDoor());
+        assignLabel(containerGroup, "Container 20'DC");
+
+        // -------------------------------------------------------------------------
+        // 4.2. KRAFT PAPER
+        // -------------------------------------------------------------------------
+        const kraftMat = new THREE.MeshStandardMaterial({
+            map: createKraftTexture(),
+            roughness: 0.92,
+            metalness: 0.02,
+            side: THREE.DoubleSide
+        });
+
+        const kW = W - 0.14;
+        const kL = L - 0.28;
+        const kH = 1.65;
+
+        const kFloor = new THREE.Mesh(new THREE.PlaneGeometry(kW, kL), kraftMat);
+        kFloor.rotation.x = -Math.PI / 2;
+        kFloor.position.set(0, 0.095, -0.10);
+        kFloor.receiveShadow = true;
+        kraftGroup.add(kFloor);
+
+        const kLeft = new THREE.Mesh(new THREE.PlaneGeometry(kL, kH), kraftMat);
+        kLeft.rotation.y = Math.PI / 2;
+        kLeft.position.set(-kW / 2, 0.095 + kH / 2, -0.10);
+        kraftGroup.add(kLeft);
+
+        const kRight = new THREE.Mesh(new THREE.PlaneGeometry(kL, kH), kraftMat);
+        kRight.rotation.y = -Math.PI / 2;
+        kRight.position.set(kW / 2, 0.095 + kH / 2, -0.10);
+        kraftGroup.add(kRight);
+
+        const kFront = new THREE.Mesh(new THREE.PlaneGeometry(kW, kH), kraftMat);
+        kFront.position.set(0, 0.095 + kH / 2, -kL / 2 - 0.10);
+        kraftGroup.add(kFront);
+        assignLabel(kraftGroup, 'Kraft Paper');
+
+        // -------------------------------------------------------------------------
+        // 4.3. PE LINER
+        // -------------------------------------------------------------------------
+        const peLinerMat = new THREE.MeshPhysicalMaterial({
+            color: 0xbae6fd,
+            transparent: true,
+            opacity: 0.34,
+            roughness: 0.18,
+            metalness: 0.0,
+            side: THREE.DoubleSide,
+            depthWrite: false
+        });
+
+        const pW = kW - 0.08;
+        const pL = kL - 0.08;
+        const pH = 1.58;
+
+        const pFloor = new THREE.Mesh(new THREE.PlaneGeometry(pW, pL), peLinerMat);
+        pFloor.rotation.x = -Math.PI / 2;
+        pFloor.position.set(0, 0.11, -0.10);
+        peLinerGroup.add(pFloor);
+
+        const pLeft = new THREE.Mesh(new THREE.PlaneGeometry(pL, pH), peLinerMat);
+        pLeft.rotation.y = Math.PI / 2;
+        pLeft.position.set(-pW / 2, 0.11 + pH / 2, -0.10);
+        peLinerGroup.add(pLeft);
+
+        const pRight = new THREE.Mesh(new THREE.PlaneGeometry(pL, pH), peLinerMat);
+        pRight.rotation.y = -Math.PI / 2;
+        pRight.position.set(pW / 2, 0.11 + pH / 2, -0.10);
+        peLinerGroup.add(pRight);
+
+        const pFront = new THREE.Mesh(new THREE.PlaneGeometry(pW, pH), peLinerMat);
+        pFront.position.set(0, 0.11 + pH / 2, -pL / 2 - 0.10);
+        peLinerGroup.add(pFront);
+        assignLabel(peLinerGroup, 'PE Liner');
+
+        // -------------------------------------------------------------------------
+        // 4.4. OMG FLEXITANK (5 LỚP) + LOGO TÁCH RIÊNG ĐÚNG TỶ LỆ + 2 VAN
+        // -------------------------------------------------------------------------
+        function createPillowGeometry(width, height, length, segs = 28) {
+            const geo = new THREE.BoxGeometry(width, height, length, segs, segs / 2, segs);
+            const pos = geo.attributes.position;
+            for (let i = 0; i < pos.count; i++) {
+                const x = pos.getX(i) / (width / 2);
+                const y = pos.getY(i) / (height / 2);
+                const z = pos.getZ(i) / (length / 2);
+                const topBulge = y > 0 ? Math.cos(x * Math.PI * 0.45) * Math.cos(z * Math.PI * 0.45) * 0.06 : 0;
+                const cornerScale = 1 - 0.035 * (x * x * z * z);
+                pos.setX(i, x * (width / 2) * cornerScale);
+                pos.setY(i, y * (height / 2) * (1 + topBulge) * cornerScale);
+                pos.setZ(i, z * (length / 2) * cornerScale);
+            }
+            geo.computeVertexNormals();
+            return geo;
+        }
+
+        const flexiLayers = [];
+        const peColors = [0x38bdf8, 0x7dd3fc, 0xbae6fd, 0xe0f2fe];
+        for (let i = 0; i < 4; i++) {
+            const scale = 0.86 + i * 0.03;
+            const peMesh = new THREE.Mesh(
+                createPillowGeometry(CONFIG.flexitank.W * scale, CONFIG.flexitank.H * scale, CONFIG.flexitank.L * scale, 22),
+                new THREE.MeshPhysicalMaterial({
+                    color: peColors[i],
+                    transparent: true,
+                    opacity: 0.28,
+                    roughness: 0.12,
+                    metalness: 0.0,
+                    side: THREE.DoubleSide,
+                    depthWrite: false
+                })
+            );
+            peMesh.position.set(0, CONFIG.flexitank.baseY, CONFIG.flexitank.baseZ);
+            saveBasePosition(peMesh);
+            flexitankGroup.add(peMesh);
+            flexiLayers.push({ obj: peMesh, layerIndex: i });
+        }
+
+        // Lớp vỏ ngoài cùng PP (dùng group riêng để đính kèm logo OMG đúng tỷ lệ trên mặt trên)
+        const ppLayerGroup = new THREE.Group();
+        ppLayerGroup.position.set(0, CONFIG.flexitank.baseY, CONFIG.flexitank.baseZ);
+        saveBasePosition(ppLayerGroup);
+
+        const ppMesh = new THREE.Mesh(
+            createPillowGeometry(CONFIG.flexitank.W, CONFIG.flexitank.H, CONFIG.flexitank.L, 28),
+            new THREE.MeshStandardMaterial({
+                map: createFlexitankPPPlainTexture(),
+                roughness: 0.72,
+                metalness: 0.05
+            })
+        );
+        ppMesh.castShadow = true;
+        ppMesh.receiveShadow = true;
+        ppLayerGroup.add(ppMesh);
+
+        // Logo OMG nhỏ gọn trên mặt trên của lớp PP (giữ nguyên tỷ lệ 512:192)
+        const topLogoW = 0.65;
+        const topLogoH = topLogoW * (192 / 512);
+        const topLogoMesh = new THREE.Mesh(new THREE.PlaneGeometry(topLogoW, topLogoH), omgLogoMat);
+        topLogoMesh.rotation.x = -Math.PI / 2;
+        topLogoMesh.position.set(0, CONFIG.flexitank.H / 2 + 0.048, -0.35);
+        ppLayerGroup.add(topLogoMesh);
+
+        flexitankGroup.add(ppLayerGroup);
+        flexiLayers.push({ obj: ppLayerGroup, layerIndex: 4 });
+        assignLabel(flexitankGroup, 'OMG Flexitank');
+
+        // Top Valve (Thiết kế giống phần màu trắng của Bottom Valve, không có đế lưới xanh dương)
+        const topValveGroup = new THREE.Group();
+        const tvPipe = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.105, 0.115, 0.18, 28),
+            new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.35 })
+        );
+        tvPipe.position.y = 0.05;
+        topValveGroup.add(tvPipe);
+
+        const tvInner = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.075, 0.075, 0.19, 24),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+        );
+        tvInner.position.y = 0.055;
+        topValveGroup.add(tvInner);
+
+        const tvRim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.095, 0.014, 12, 28),
+            new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.3 })
+        );
+        tvRim.rotation.x = Math.PI / 2;
+        tvRim.position.y = 0.135;
+        topValveGroup.add(tvRim);
+
+        const tvHandleMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.25 });
+        const tvStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.06, 12), tvHandleMat);
+        tvStem.position.set(0, 0.06, -0.10);
+        tvStem.rotation.x = Math.PI / 2;
+        const tvHandle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.04, 0.032), tvHandleMat);
+        tvHandle.position.set(-0.07, 0.06, -0.13);
+        topValveGroup.add(tvStem, tvHandle);
+
+        topValveGroup.position.set(CONFIG.topValve.x, CONFIG.topValve.y, CONFIG.topValve.z);
+        saveBasePosition(topValveGroup);
+        flexitankGroup.add(topValveGroup);
+        assignLabel(topValveGroup, 'Top Valve');
+
+        // Bottom Valve (Ball Valve đế lưới thật - không có khối đặc phía sau)
+        const bottomValveGroup = new THREE.Group();
+        const gridMat = new THREE.MeshStandardMaterial({ color: 0x1e40af, roughness: 0.4 });
+        const vBarGeo = new THREE.BoxGeometry(0.015, 0.38, 0.036);
+        const hBarGeo = new THREE.BoxGeometry(0.38, 0.015, 0.036);
+
+        for (let i = -0.18; i <= 0.181; i += 0.09) {
+            const vBar = new THREE.Mesh(vBarGeo, gridMat);
+            vBar.position.set(i, 0, 0.01);
+            bottomValveGroup.add(vBar);
+
+            const hBar = new THREE.Mesh(hBarGeo, gridMat);
+            hBar.position.set(0, i, 0.01);
+            bottomValveGroup.add(hBar);
+        }
+
+        const bvPipe = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.105, 0.115, 0.18, 28),
+            new THREE.MeshStandardMaterial({ color: 0xd6d3d1, roughness: 0.35 })
+        );
+        bvPipe.rotation.x = Math.PI / 2;
+        bvPipe.position.z = 0.10;
+        bottomValveGroup.add(bvPipe);
+
+        const bvInner = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.075, 0.075, 0.19, 24),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+        );
+        bvInner.rotation.x = Math.PI / 2;
+        bvInner.position.z = 0.105;
+        bottomValveGroup.add(bvInner);
+
+        const bvRim = new THREE.Mesh(
+            new THREE.TorusGeometry(0.095, 0.014, 12, 28),
+            new THREE.MeshStandardMaterial({ color: 0xe7e5e4, roughness: 0.3 })
+        );
+        bvRim.position.z = 0.185;
+        bottomValveGroup.add(bvRim);
+
+        const bvHandleMat = new THREE.MeshStandardMaterial({ color: 0x2563eb, roughness: 0.25 });
+        const bvStem = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.06, 12), bvHandleMat);
+        bvStem.position.set(0, 0.10, 0.11);
+        const bvHandle = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.032, 0.04), bvHandleMat);
+        bvHandle.position.set(-0.07, 0.13, 0.11);
+        bottomValveGroup.add(bvStem, bvHandle);
+
+        const wireMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.85, roughness: 0.25 });
+        const wireGeo = new THREE.CylinderGeometry(0.006, 0.006, 0.16, 8);
+        wireGeo.rotateZ(Math.PI / 2);
+        const wireL = new THREE.Mesh(wireGeo, wireMat);
+        wireL.position.set(-0.14, 0, 0.06);
+        const wireR = new THREE.Mesh(wireGeo, wireMat);
+        wireR.position.set(0.14, 0, 0.06);
+        bottomValveGroup.add(wireL, wireR);
+
+        bottomValveGroup.position.set(CONFIG.bottomValve.x, CONFIG.bottomValve.y, CONFIG.bottomValve.z);
+        saveBasePosition(bottomValveGroup);
+        flexitankGroup.add(bottomValveGroup);
+        assignLabel(bottomValveGroup, 'Bottom Valve');
+
+        // -------------------------------------------------------------------------
+        // 4.5. BULKHEAD (Khoét ô vuông rộng rãi + Logo OMG tách riêng đúng tỷ lệ)
+        // -------------------------------------------------------------------------
+        const { W: bhW, H: bhH, depth: bhDepth, y: bhY, z: bhZ } = CONFIG.bulkhead;
+        const bhShape = new THREE.Shape();
+        bhShape.moveTo(-bhW / 2, 0);
+        bhShape.lineTo(bhW / 2, 0);
+        bhShape.lineTo(bhW / 2, bhH);
+        bhShape.lineTo(-bhW / 2, bhH);
+        bhShape.closePath();
+
+        const hSize = CONFIG.bottomValve.holeSize;
+        const hBottom = CONFIG.bottomValve.holeBottom;
+        const hole = new THREE.Path();
+        hole.moveTo(CONFIG.bottomValve.x - hSize / 2, hBottom);
+        hole.lineTo(CONFIG.bottomValve.x + hSize / 2, hBottom);
+        hole.lineTo(CONFIG.bottomValve.x + hSize / 2, hBottom + hSize);
+        hole.lineTo(CONFIG.bottomValve.x - hSize / 2, hBottom + hSize);
+        hole.closePath();
+        bhShape.holes.push(hole);
+
+        const bhGeo = new THREE.ExtrudeGeometry(bhShape, { depth: bhDepth, bevelEnabled: false });
+        const bulkheadMesh = new THREE.Mesh(
+            bhGeo,
+            new THREE.MeshStandardMaterial({
+                map: createBulkheadTexture(),
+                roughness: 0.85,
+                metalness: 0.02
+            })
+        );
+        bulkheadMesh.position.set(0, bhY, bhZ);
+        bulkheadMesh.castShadow = true;
+        bulkheadMesh.receiveShadow = true;
+        bulkheadGroup.add(bulkheadMesh);
+
+        // Logo OMG riêng đặt gọn giữa cây thép thứ 2 (y = 1.20) và thứ 3 (y = 0.88) -> tâm y = 1.04
+        const bhLogoW = 0.90;
+        const bhLogoH = bhLogoW * (192 / 512);
+        const bhLogoMesh = new THREE.Mesh(new THREE.PlaneGeometry(bhLogoW, bhLogoH), omgLogoMat);
+        bhLogoMesh.position.set(0, (CONFIG.steelBarsY[1] + CONFIG.steelBarsY[2]) / 2, bhZ + bhDepth + 0.005);
+        bulkheadGroup.add(bhLogoMesh);
+        assignLabel(bulkheadGroup, 'Bulkhead');
+
+        // -------------------------------------------------------------------------
+        // 4.6. 5 THANH THÉP HỘP (STEEL BARS) - Né hoàn toàn vùng van xả dưới
+        // -------------------------------------------------------------------------
+        const barGeo = new THREE.BoxGeometry(W - 0.06, 0.065, 0.075);
+        const barMat = new THREE.MeshStandardMaterial({
+            color: 0x111827,
+            roughness: 0.35,
+            metalness: 0.78
+        });
+        for (const y of CONFIG.steelBarsY) {
+            const bar = new THREE.Mesh(barGeo, barMat);
+            bar.position.set(0, y, CONFIG.steelBarZ);
+            bar.castShadow = true;
+            steelBarsGroup.add(bar);
+        }
+        assignLabel(steelBarsGroup, 'Steel Bars');
+
+        // =========================================================================
+        // 5. RAYCAST & TOOLTIP TỐI ƯU (Lấy giao điểm gần nhất + pointerleave)
+        // =========================================================================
+        const labelsContainer = document.getElementById('labels-container');
+        const hoverTooltip = document.createElement('div');
+        hoverTooltip.className = 'label-tag';
+        hoverTooltip.style.opacity = '0';
+        labelsContainer.appendChild(hoverTooltip);
+
+        const raycaster = new THREE.Raycaster();
+        const pointer = new THREE.Vector2(-999, -999);
+        const screenMouse = { x: 0, y: 0 };
+        let showLabels = true;
+        let pointerInsideCanvas = false;
+        let needsRaycast = false;
+        let lastLabelText = '';
+
+        renderer.domElement.addEventListener('pointermove', (e) => {
+            pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
+            pointer.y = -(e.clientY / window.innerHeight) * 2 + 1;
+            screenMouse.x = e.clientX;
+            screenMouse.y = e.clientY;
+            pointerInsideCanvas = true;
+            needsRaycast = true;
+        });
+
+        renderer.domElement.addEventListener('pointerleave', () => {
+            pointerInsideCanvas = false;
+            needsRaycast = false;
+            hoverTooltip.style.opacity = '0';
+        });
+
+        controls.addEventListener('change', () => {
+            if (pointerInsideCanvas) needsRaycast = true;
+        });
+
+        function updateLabels() {
+            if (!showLabels || !pointerInsideCanvas) {
+                hoverTooltip.style.opacity = '0';
+                return;
+            }
+            if (!needsRaycast) return;
+            needsRaycast = false;
+
+            const visibleGroups = allGroups.filter((g) => g.visible);
+            raycaster.setFromCamera(pointer, camera);
+            const hits = raycaster.intersectObjects(visibleGroups, true);
+
+            if (hits.length > 0) {
+                const nearest = hits.find((h) => h.object.userData && h.object.userData.label);
+                if (nearest) {
+                    const text = nearest.object.userData.label;
+                    if (text !== lastLabelText) {
+                        hoverTooltip.textContent = text;
+                        lastLabelText = text;
+                    }
+                    hoverTooltip.style.left = `${screenMouse.x}px`;
+                    hoverTooltip.style.top = `${screenMouse.y - 16}px`;
+                    hoverTooltip.style.opacity = '1';
+                    return;
+                }
+            }
+            hoverTooltip.style.opacity = '0';
+        }
+
+        // =========================================================================
+        // 6. TỰ ĐỘNG FIT CAMERA KHI TÁCH LỚP (BOX3) & EXPLODED VIEW
+        // =========================================================================
+        const explodeSlider = document.getElementById('explode-slider');
+        const explodeVal = document.getElementById('explode-val');
+        const explodeYSlider = document.getElementById('explode-y-slider');
+        const explodeYVal = document.getElementById('explode-y-val');
+
+        function fitCameraToScene(viewMode = 'current') {
+            const box = new THREE.Box3();
+            let hasVisible = false;
+            for (const g of allGroups) {
+                if (g.visible) {
+                    box.expandByObject(g);
+                    hasVisible = true;
+                }
+            }
+            if (!hasVisible) return;
+
+            const center = box.getCenter(new THREE.Vector3());
+            const size = box.getSize(new THREE.Vector3());
+            const maxDim = Math.max(size.x, size.y, size.z);
+            const fov = THREE.MathUtils.degToRad(camera.fov);
+            let dist = (maxDim / (2 * Math.tan(fov / 2))) * 1.35;
+            dist = Math.max(dist, 6.8);
+
+            let dir;
+            if (viewMode === 'rear') {
+                dir = new THREE.Vector3(0, 0.22, 1).normalize();
+            } else if (viewMode === 'iso') {
+                dir = new THREE.Vector3(0.62, 0.36, 0.7).normalize();
+            } else {
+                dir = camera.position.clone().sub(controls.target).normalize();
+            }
+
+            controls.target.copy(center);
+            camera.position.copy(center).addScaledVector(dir, dist);
+            controls.update();
+        }
+
+        function applyExplode(shouldFit = true) {
+            const t = Number(explodeSlider.value) / 100;
+            const ty = Number(explodeYSlider.value) / 100;
+            explodeVal.textContent = `${explodeSlider.value}%`;
+            explodeYVal.textContent = `${explodeYSlider.value}%`;
+
+            // Thứ tự chuẩn từ ngoài vào trong:
+            // Container 20'DC -> Steel Bars -> Bulkhead -> Kraft Paper -> PE Liner -> OMG Flexitank (PP -> 4 PE -> Van)
+            containerGroup.position.copy(containerGroup.userData.basePosition).add(new THREE.Vector3(-t * 5.2, -ty * 0.2, 0));
+            steelBarsGroup.position.copy(steelBarsGroup.userData.basePosition).add(new THREE.Vector3(-t * 3.8, ty * 0.9, 0));
+            bulkheadGroup.position.copy(bulkheadGroup.userData.basePosition).add(new THREE.Vector3(-t * 2.5, ty * 1.8, 0));
+            kraftGroup.position.copy(kraftGroup.userData.basePosition).add(new THREE.Vector3(-t * 1.2, ty * 2.7, 0));
+            peLinerGroup.position.copy(peLinerGroup.userData.basePosition).add(new THREE.Vector3(t * 0.2, ty * 3.6, 0));
+
+            for (const item of flexiLayers) {
+                const depthFromOuter = 4 - item.layerIndex;
+                item.obj.position.copy(item.obj.userData.basePosition).add(
+                    new THREE.Vector3(t * (1.8 + depthFromOuter * 1.15), ty * (4.5 + depthFromOuter * 0.85), 0)
+                );
+            }
+
+            const valveOffset = new THREE.Vector3(t * (1.8 + 4 * 1.15), ty * (4.5 + 4 * 0.85), 0);
+            topValveGroup.position.copy(topValveGroup.userData.basePosition).add(valveOffset);
+            bottomValveGroup.position.copy(bottomValveGroup.userData.basePosition).add(valveOffset);
+
+            if (shouldFit) fitCameraToScene('current');
+            needsRaycast = true;
+        }
+
+        explodeSlider.addEventListener('input', () => applyExplode(true));
+        explodeYSlider.addEventListener('input', () => applyExplode(true));
+
+        // Shift + kéo chuột lên/xuống (đã xử lý pointercancel & blur)
+        let isVerticalDragging = false;
+        let dragStartY = 0;
+        let startExplodeY = 0;
+
+        function endVerticalDrag() {
+            if (isVerticalDragging) {
+                isVerticalDragging = false;
+                controls.enabled = true;
+            }
+        }
+
+        renderer.domElement.addEventListener('pointerdown', (e) => {
+            if (e.shiftKey) {
+                isVerticalDragging = true;
+                dragStartY = e.clientY;
+                startExplodeY = Number(explodeYSlider.value);
+                controls.enabled = false;
+            }
+        });
+
+        window.addEventListener('pointermove', (e) => {
+            if (!isVerticalDragging) return;
+            const deltaY = dragStartY - e.clientY;
+            explodeYSlider.value = Math.max(0, Math.min(100, Math.round(startExplodeY + deltaY * 0.45)));
+            applyExplode(true);
+        });
+
+        window.addEventListener('pointerup', endVerticalDrag);
+        window.addEventListener('pointercancel', endVerticalDrag);
+        window.addEventListener('blur', endVerticalDrag);
+
+        // Toggle hiển thị từng lớp
+        const bindToggle = (id, group) => {
+            document.getElementById(id).addEventListener('change', (e) => {
+                group.visible = e.target.checked;
+                needsRaycast = true;
+            });
+        };
+        bindToggle('chk-container', containerGroup);
+        bindToggle('chk-bars', steelBarsGroup);
+        bindToggle('chk-bulkhead', bulkheadGroup);
+        bindToggle('chk-kraft', kraftGroup);
+        bindToggle('chk-peliner', peLinerGroup);
+        bindToggle('chk-flexitank', flexitankGroup);
+
+        document.getElementById('chk-labels').addEventListener('change', (e) => {
+            showLabels = e.target.checked;
+            if (!showLabels) hoverTooltip.style.opacity = '0';
+        });
+
+        document.getElementById('btn-rear').addEventListener('click', () => fitCameraToScene('rear'));
+        document.getElementById('btn-iso').addEventListener('click', () => fitCameraToScene('iso'));
+
+        // =========================================================================
+        // 7. KỊCH BẢN TỰ ĐỘNG TRÌNH DIỄN (AUTO DEMO - 28 GIÂY, 5 GIAI ĐOẠN)
+        // =========================================================================
+        const uiPanel = document.getElementById('ui-panel');
+        const hintBox = document.querySelector('.hint-box');
+        const btnDemo = document.getElementById('btn-demo');
+        const btnStopDemo = document.getElementById('btn-stop-demo');
+        const demoSubtitle = document.getElementById('demo-subtitle');
+
+        let isDemoRunning = false;
+        let demoStartTime = 0;
+        let currentSubtitle = '';
+        const DEMO_DURATION = 28000; // 28 giây
+
+        const DEMO_SUBTITLES = {
+            stage1: "1. Hệ thống Flexitank 20' DC (OMG) lắp đặt hoàn chỉnh & gia cố 5 thanh thép",
+            stage2: "2. Tách lớp ngang: Vỏ Cont, Bulkhead, Kraft Paper, PE Liner & Túi 5 lớp",
+            stage3: "3. Cấu tạo túi 5 lớp (1 lớp PP + 4 lớp PE) & Cụm van xả đáy 2 inch",
+            stage4: "4. Tách lớp dọc: Quan sát tổng thể kết cấu sàn, túi chứa & van nạp trên",
+            stage5: "5. Sẵn sàng vận hành an toàn & tối ưu tải trọng hàng lỏng"
+        };
+
+        // Các mốc tọa độ camera & target chuẩn điện ảnh cho 5 giai đoạn
+        const CAM_S1_END = new THREE.Vector3(0.0, 1.85, 8.6);
+        const TGT_S1 = new THREE.Vector3(0.0, 1.0, 2.2);
+
+        const CAM_S2_END = new THREE.Vector3(1.8, 3.9, 15.8);
+        const TGT_S2_END = new THREE.Vector3(0.65, 1.05, 0.2);
+
+        // Giai đoạn 3: Lùi xa hơn ~35% & canh tâm giữa rìa 5 lớp túi và cụm van xả dưới
+        const TGT_S3 = new THREE.Vector3(
+            CONFIG.bottomValve.x + 2.95,
+            CONFIG.bottomValve.y + 0.42,
+            CONFIG.bottomValve.z - 1.35
+        );
+        const CAM_S3_START = new THREE.Vector3(
+            TGT_S3.x + 1.15,
+            TGT_S3.y + 1.25,
+            TGT_S3.z + 6.95
+        );
+        const CAM_S3_END = new THREE.Vector3(
+            TGT_S3.x - 0.85,
+            TGT_S3.y + 1.05,
+            TGT_S3.z + 6.55
+        );
+
+        // Giai đoạn 4: Lùi xa hơn, nâng cao góc nhìn & dịch target lên theo trục Y khi giãn dọc
+        const CAM_S4_END = new THREE.Vector3(9.8, 11.2, 12.6);
+        const TGT_S4_END = new THREE.Vector3(0.0, 3.65, 0.0);
+
+        const CAM_ISO_DEFAULT = new THREE.Vector3(7.5, 4.2, 8.2);
+        const TGT_ISO_DEFAULT = new THREE.Vector3(0.0, 1.15, 0.0);
+
+        function easeInOutCubic(x) {
+            const clamped = Math.max(0, Math.min(1, x));
+            return clamped < 0.5
+                ? 4 * clamped * clamped * clamped
+                : 1 - Math.pow(-2 * clamped + 2, 3) / 2;
+        }
+
+        function setSubtitle(text) {
+            if (currentSubtitle === text) return;
+            currentSubtitle = text;
+            demoSubtitle.textContent = text;
+        }
+
+        function setDemoUI(running) {
+            uiPanel.style.display = running ? 'none' : 'block';
+            hintBox.style.display = running ? 'none' : 'block';
+            btnStopDemo.style.display = running ? 'block' : 'none';
+            demoSubtitle.style.display = running ? 'block' : 'none';
+            containerEl.style.cursor = running ? 'none' : '';
+            controls.enabled = !running;
+            if (running) {
+                hoverTooltip.style.opacity = '0';
+                setSubtitle(DEMO_SUBTITLES.stage1);
+            } else {
+                currentSubtitle = '';
+                demoSubtitle.textContent = '';
+            }
+        }
+
+        function startAutoDemo() {
+            isDemoRunning = true;
+            demoStartTime = performance.now();
+            explodeSlider.value = 0;
+            explodeYSlider.value = 0;
+            applyExplode(false);
+            setDemoUI(true);
+        }
+
+        function stopAutoDemo() {
+            if (!isDemoRunning) return;
+            isDemoRunning = false;
+            explodeSlider.value = 0;
+            explodeYSlider.value = 0;
+            applyExplode(false);
+            setDemoUI(false);
+            fitCameraToScene('iso');
+        }
+
+        function updateAutoDemo(now) {
+            if (!isDemoRunning) return;
+            const elapsed = now - demoStartTime;
+
+            if (elapsed >= DEMO_DURATION) {
+                stopAutoDemo();
+                return;
+            }
+
+            if (elapsed < 5000) {
+                // Giai đoạn 1 (0s – 5s): Tổng quan lắp đặt hoàn chỉnh
+                const p = easeInOutCubic(elapsed / 5000);
+                setSubtitle(DEMO_SUBTITLES.stage1);
+
+                explodeSlider.value = 0;
+                explodeYSlider.value = 0;
+                applyExplode(false);
+
+                const angle = THREE.MathUtils.lerp(Math.PI * 0.28, 0.0, p);
+                const radius = THREE.MathUtils.lerp(9.8, 8.6, p);
+                const height = THREE.MathUtils.lerp(3.55, 1.85, p);
+
+                camera.position.set(
+                    Math.sin(angle) * radius,
+                    height,
+                    Math.cos(angle) * radius
+                );
+                controls.target.lerpVectors(new THREE.Vector3(0.0, 1.25, 0.5), TGT_S1, p);
+            } else if (elapsed < 12000) {
+                // Giai đoạn 2 (5s – 12s): Tách lớp theo chiều ngang (0% -> 75%), giữ tách dọc = 0%
+                const p = easeInOutCubic((elapsed - 5000) / 7000);
+                setSubtitle(DEMO_SUBTITLES.stage2);
+
+                explodeSlider.value = (p * 75).toFixed(2);
+                explodeYSlider.value = 0;
+                applyExplode(false);
+
+                camera.position.lerpVectors(CAM_S1_END, CAM_S2_END, p);
+                controls.target.lerpVectors(TGT_S1, TGT_S2_END, p);
+            } else if (elapsed < 18000) {
+                // Giai đoạn 3 (12s – 18s): Soi cận cảnh bao quát van xả dưới & 5 lớp túi (giữ tách ngang 75%)
+                const localElapsed = elapsed - 12000;
+                setSubtitle(DEMO_SUBTITLES.stage3);
+
+                explodeSlider.value = 75;
+                explodeYSlider.value = 0;
+                applyExplode(false);
+
+                if (localElapsed < 2800) {
+                    const p = easeInOutCubic(localElapsed / 2800);
+                    camera.position.lerpVectors(CAM_S2_END, CAM_S3_START, p);
+                    controls.target.lerpVectors(TGT_S2_END, TGT_S3, p);
+                } else {
+                    const p = easeInOutCubic((localElapsed - 2800) / 3200);
+                    camera.position.lerpVectors(CAM_S3_START, CAM_S3_END, p);
+                    controls.target.copy(TGT_S3);
+                }
+            } else if (elapsed < 24000) {
+                // Giai đoạn 4 (18s – 24s): Thu ngang (75% -> 0%) & tách dọc (0% -> 75%), lùi xa & nâng góc nhìn cao hơn
+                const p = easeInOutCubic((elapsed - 18000) / 6000);
+                setSubtitle(DEMO_SUBTITLES.stage4);
+
+                explodeSlider.value = ((1 - p) * 75).toFixed(2);
+                explodeYSlider.value = (p * 75).toFixed(2);
+                applyExplode(false);
+
+                camera.position.lerpVectors(CAM_S3_END, CAM_S4_END, p);
+                controls.target.lerpVectors(TGT_S3, TGT_S4_END, p);
+            } else {
+                // Giai đoạn 5 (24s – 28s): Thu dọc (75% -> 0%) & trở về góc 3D chuẩn ban đầu
+                const p = easeInOutCubic((elapsed - 24000) / 4000);
+                setSubtitle(DEMO_SUBTITLES.stage5);
+
+                explodeSlider.value = 0;
+                explodeYSlider.value = ((1 - p) * 75).toFixed(2);
+                applyExplode(false);
+
+                camera.position.lerpVectors(CAM_S4_END, CAM_ISO_DEFAULT, p);
+                controls.target.lerpVectors(TGT_S4_END, TGT_ISO_DEFAULT, p);
+            }
+        }
+
+        btnDemo.addEventListener('click', startAutoDemo);
+        btnStopDemo.addEventListener('click', stopAutoDemo);
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        // Khởi tạo góc nhìn chuẩn lần đầu
+        fitCameraToScene('iso');
+
+        function animate(now) {
+            requestAnimationFrame(animate);
+            updateAutoDemo(now);
+            controls.update();
+            updateLabels();
+            renderer.render(scene, camera);
+        }
+        animate(performance.now());
+    </script>
+</body>
+</html>
